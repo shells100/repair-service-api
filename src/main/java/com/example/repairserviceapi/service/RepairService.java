@@ -1,5 +1,6 @@
 package com.example.repairserviceapi.service;
 
+import com.example.repairserviceapi.exception.InvalidRepairStatusException;
 import com.example.repairserviceapi.exception.InvalidRequestArgumentsException;
 import com.example.repairserviceapi.exception.RepairRequestNotFoundException;
 import com.example.repairserviceapi.model.RepairCreateRequest;
@@ -19,12 +20,7 @@ public class RepairService {
     }
 
     public RepairRequest createRequest(RepairCreateRequest req) {
-        if (req.customerName().isBlank()
-                || req.email().isBlank()
-                || req.device().isBlank()
-                || req.description().isBlank()) {
-            throw new InvalidRequestArgumentsException("Некорректные данные заявки");
-        }
+        fieldValidation(req.customerName(), req.email(), req.device(), req.description());
 
         RepairRequest request = new RepairRequest(
                 null,
@@ -50,5 +46,30 @@ public class RepairService {
 
     public List<RepairRequest> getRequestsByEmail(String email) {
         return repository.getRepairRequestByEmail(email);
+    }
+
+    public List<RepairRequest> getActiveRequests() {
+        return repository.getActiveRequests();
+    }
+
+    public void moveRequestToProgress(long id) {
+        RepairRequest request = getRequestById(id);
+
+        if (request.getStatus() == RepairStatus.IN_PROGRESS) {
+            throw new InvalidRepairStatusException("Ремонт уже начат");
+        } else if (request.getStatus() == RepairStatus.COMPLETED) {
+            throw new InvalidRepairStatusException("Ремонт уже завершён");
+        }
+
+        repository.moveRequestToProgress(id);
+    }
+
+    private void fieldValidation(String field1, String field2, String field3, String field4) {
+        if (field1 == null || field1.isBlank() ||
+                field2 == null || field2.isBlank() ||
+                field3 == null || field3.isBlank() ||
+                field4 == null || field4.isBlank()) {
+            throw new InvalidRequestArgumentsException("Некорректные данные заявки");
+        }
     }
 }

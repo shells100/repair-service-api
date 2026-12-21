@@ -5,12 +5,11 @@ import com.example.repairserviceapi.model.RepairRequest;
 import com.example.repairserviceapi.service.RepairService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
-@Controller
+@RestController
 public class RepairController {
     private final RepairService service;
 
@@ -40,5 +39,17 @@ public class RepairController {
     public ResponseEntity<List<RepairRequest>> getRequestsEmail(@RequestParam String email) {
         return ResponseEntity.status(HttpStatus.OK)
                 .body(service.getRequestsByEmail(email));
+    }
+
+    @GetMapping("/requests/active")
+    public ResponseEntity<List<RepairRequest>> getActiveRequests() {
+        return ResponseEntity.status(HttpStatus.OK)
+                .body(service.getActiveRequests());
+    }
+
+    @PatchMapping("/requests/{id}/start")
+    public ResponseEntity<Void> patchRequestStart(@PathVariable long id) {
+        service.moveRequestToProgress(id);
+        return ResponseEntity.status(HttpStatus.NO_CONTENT).build();
     }
 }
