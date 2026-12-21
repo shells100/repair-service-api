@@ -79,11 +79,10 @@ public class RepairService {
         } else if (req.price() == null) {
             throw new InvalidRepairResultException("Стоимость отсутствует");
         } else if (req.price().compareTo(BigDecimal.ZERO) < 0) {
-            throw new InvalidRepairResultException("Отрицательная или нулевая стоимость");
+            throw new InvalidRepairResultException("Отрицательная стоимость");
         }
 
         repository.moveRequestToCompleted(id);
-//        simulateError();
 
         RepairResult repairResult = new RepairResult(
                 null,
@@ -95,13 +94,9 @@ public class RepairService {
     }
 
     public RepairResult getRepairResultById(long id) {
-        return resultRepository.getRepairResultById(id).orElseThrow(
+        return resultRepository.getRepairResultByRequestId(id).orElseThrow(
                 () -> new RepairResultNotFoundException("Результат ремонта отсутствует")
         );
-    }
-
-    private void simulateError() {
-        throw new RuntimeException();
     }
 
     private void fieldValidation(String... fields) {

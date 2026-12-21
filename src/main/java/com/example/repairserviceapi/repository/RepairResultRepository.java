@@ -6,5 +6,5 @@ import org.springframework.data.repository.CrudRepository;
 import java.util.Optional;
 
 public interface RepairResultRepository extends CrudRepository<RepairResult, Long> {
-    Optional<RepairResult> getRepairResultById(long id);
+    Optional<RepairResult> getRepairResultByRequestId(long requestId);
 }
