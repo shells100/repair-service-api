@@ -1,14 +1,18 @@
 package com.example.repairserviceapi.model;
 
+import org.springframework.data.annotation.Id;
+
 import java.math.BigDecimal;
 
 public class RepairResult {
-    private final long id;
-    private final long requestId;
+    @Id
+    private final Long id;
+
+    private final Long requestId;
     private final String workDescription;
     private final BigDecimal price;
 
-    public RepairResult(long id, long requestId, String workDescription, BigDecimal price) {
+    public RepairResult(Long id, long requestId, String workDescription, BigDecimal price) {
         this.id = id;
         this.requestId = requestId;
         this.workDescription = workDescription;

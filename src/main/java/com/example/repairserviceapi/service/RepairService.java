@@ -1,22 +1,24 @@
 package com.example.repairserviceapi.service;
 
-import com.example.repairserviceapi.exception.InvalidRepairStatusException;
-import com.example.repairserviceapi.exception.InvalidRequestArgumentsException;
-import com.example.repairserviceapi.exception.RepairRequestNotFoundException;
-import com.example.repairserviceapi.model.RepairCreateRequest;
-import com.example.repairserviceapi.model.RepairRequest;
-import com.example.repairserviceapi.model.RepairStatus;
+import com.example.repairserviceapi.exception.*;
+import com.example.repairserviceapi.model.*;
 import com.example.repairserviceapi.repository.RepairRequestRepository;
+import com.example.repairserviceapi.repository.RepairResultRepository;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.util.List;
 
 @Service
 public class RepairService {
     private final RepairRequestRepository repository;
+    private final RepairResultRepository resultRepository;
 
-    public RepairService(RepairRequestRepository repository) {
+    public RepairService(RepairRequestRepository repository,
+                         RepairResultRepository resultRepository) {
         this.repository = repository;
+        this.resultRepository = resultRepository;
     }
 
     public RepairRequest createRequest(RepairCreateRequest req) {
@@ -64,12 +66,49 @@ public class RepairService {
         repository.moveRequestToProgress(id);
     }
 
-    private void fieldValidation(String field1, String field2, String field3, String field4) {
-        if (field1 == null || field1.isBlank() ||
-                field2 == null || field2.isBlank() ||
-                field3 == null || field3.isBlank() ||
-                field4 == null || field4.isBlank()) {
-            throw new InvalidRequestArgumentsException("Некорректные данные заявки");
+    @Transactional
+    public RepairResult moveRequestToCompleted(long id, RepairResultRequest req) {
+        RepairRequest request = getRequestById(id);
+
+        if (request.getStatus() == RepairStatus.NEW) {
+            throw new InvalidRepairStatusException("Ремонт еще не начат");
+        } else if (request.getStatus() == RepairStatus.COMPLETED) {
+            throw new InvalidRepairStatusException("Ремонт уже завершён");
+        } else if (req.workDescription() == null || req.workDescription().isBlank()) {
+            throw new InvalidRepairResultException("Некорректное описание работ");
+        } else if (req.price() == null) {
+            throw new InvalidRepairResultException("Стоимость отсутствует");
+        } else if (req.price().compareTo(BigDecimal.ZERO) < 0) {
+            throw new InvalidRepairResultException("Отрицательная или нулевая стоимость");
+        }
+
+        repository.moveRequestToCompleted(id);
+//        simulateError();
+
+        RepairResult repairResult = new RepairResult(
+                null,
+                id,
+                req.workDescription(),
+                req.price()
+        );
+        return resultRepository.save(repairResult);
+    }
+
+    public RepairResult getRepairResultById(long id) {
+        return resultRepository.getRepairResultById(id).orElseThrow(
+                () -> new RepairResultNotFoundException("Результат ремонта отсутствует")
+        );
+    }
+
+    private void simulateError() {
+        throw new RuntimeException();
+    }
+
+    private void fieldValidation(String... fields) {
+        for (String f : fields) {
+            if (f == null || f.isBlank()) {
+                throw new InvalidRequestArgumentsException("Некорректные данные заявки");
+            }
         }
     }
 }

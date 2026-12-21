@@ -9,7 +9,7 @@ CREATE TABLE IF NOT EXISTS repair_request (
 
 CREATE TABLE IF NOT EXISTS repair_result (
     id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    request_id BIGINT NOT NULL REFERENCES repair_request(id),
+    request_id BIGINT NOT NULL UNIQUE REFERENCES repair_request(id),
     work_description TEXT NOT NULL,
     price NUMERIC(12, 2) NOT NULL
 );

@@ -10,10 +10,14 @@ import java.util.List;
 public interface RepairRequestRepository extends CrudRepository<RepairRequest, Long> {
     List<RepairRequest> getRepairRequestByEmail(String email);
 
-    @Query("SELECT * FROM repair_request WHERE status IN ('NEW', 'IN_PROGRESS')")
+    @Query("SELECT * FROM repair_request WHERE status IN ('NEW', 'IN_PROGRESS') ORDER BY id")
     List<RepairRequest> getActiveRequests();
 
     @Query("UPDATE repair_request SET status = 'IN_PROGRESS' WHERE id = :id")
     @Modifying
     void moveRequestToProgress(long id);
+
+    @Query("UPDATE repair_request SET status = 'COMPLETED' WHERE id = :id")
+    @Modifying
+    void moveRequestToCompleted(long id);
 }
