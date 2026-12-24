@@ -29,6 +29,7 @@ public class RepairServiceTests {
     @InjectMocks
     private RepairService service;
 
+
     @Test
     @DisplayName("Успешный поиск существующей заявки")
     public void successfulFindRequestById() {
@@ -233,10 +234,12 @@ public class RepairServiceTests {
     public void failedProcessNotFoundRepairRequestToCompleted() {
         given(requestRepository.findById(999L)).willReturn(Optional.empty());
 
-        var exception = assertThrows(RepairRequestNotFoundException.class, () -> service.getRequestById(999L));
+        var exception = assertThrows(RepairRequestNotFoundException.class, () -> service.moveRequestToCompleted(999L,
+                new RepairResultRequest("desc", BigDecimal.ZERO)));
         assertEquals("Заявка отсутствует", exception.getMessage());
         verify(requestRepository).findById(999L);
-        verify(requestRepository, never()).save(any());
+        verify(requestRepository, never()).moveRequestToCompleted(anyLong());
+        verify(resultRepository, never()).save(any());
     }
 
     @Test
@@ -253,7 +256,8 @@ public class RepairServiceTests {
                 )
         ));
 
-        var exception = assertThrows(InvalidRepairStatusException.class, () -> service.moveRequestToCompleted(1L, null));
+        var exception = assertThrows(InvalidRepairStatusException.class, () -> service.moveRequestToCompleted(1L,
+                new RepairResultRequest("desc", BigDecimal.ZERO)));
         assertEquals("Ремонт еще не начат", exception.getMessage());
         verify(requestRepository, never()).moveRequestToCompleted(anyLong());
         verify(resultRepository, never()).save(any());
@@ -273,7 +277,8 @@ public class RepairServiceTests {
                 )
         ));
 
-        var exception = assertThrows(InvalidRepairStatusException.class, () -> service.moveRequestToCompleted(1L, null));
+        var exception = assertThrows(InvalidRepairStatusException.class, () -> service.moveRequestToCompleted(1L,
+                new RepairResultRequest("desc", BigDecimal.ZERO)));
         assertEquals("Ремонт уже завершён", exception.getMessage());
         verify(requestRepository, never()).moveRequestToCompleted(anyLong());
         verify(resultRepository, never()).save(any());
