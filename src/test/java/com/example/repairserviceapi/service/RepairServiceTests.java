@@ -1,12 +1,9 @@
 package com.example.repairserviceapi.service;
 
-import com.example.repairserviceapi.exception.InvalidRepairStatusException;
-import com.example.repairserviceapi.exception.InvalidRequestArgumentsException;
-import com.example.repairserviceapi.exception.RepairRequestNotFoundException;
-import com.example.repairserviceapi.model.RepairCreateRequest;
-import com.example.repairserviceapi.model.RepairRequest;
-import com.example.repairserviceapi.model.RepairStatus;
+import com.example.repairserviceapi.exception.*;
+import com.example.repairserviceapi.model.*;
 import com.example.repairserviceapi.repository.RepairRequestRepository;
+import com.example.repairserviceapi.repository.RepairResultRepository;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -14,6 +11,7 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.math.BigDecimal;
 import java.util.Optional;
 
 import static org.mockito.BDDMockito.given;
@@ -24,6 +22,9 @@ import static org.mockito.Mockito.*;
 public class RepairServiceTests {
     @Mock
     private RepairRequestRepository requestRepository;
+
+    @Mock
+    private RepairResultRepository resultRepository;
 
     @InjectMocks
     private RepairService service;
@@ -194,5 +195,147 @@ public class RepairServiceTests {
         );
 
         verify(requestRepository).save(any());
+    }
+
+    @Test
+    @DisplayName("Успешное получение результатов ремонта")
+    public void successfulGetRepairResult() {
+        given(resultRepository.getRepairResultByRequestId(10L)).willReturn(Optional.of(new RepairResult(
+                1L,
+                10L,
+                "Замена дисплея",
+                new BigDecimal("7500.00")
+        )));
+
+        RepairResult repairResult = service.getRepairResultById(10L);
+
+        assertAll(
+                () -> assertNotNull(repairResult),
+                () -> assertEquals(1L, repairResult.getId()),
+                () -> assertEquals(10L, repairResult.getRequestId()),
+                () -> assertEquals(new BigDecimal("7500.00"), repairResult.getPrice())
+        );
+        verify(resultRepository).getRepairResultByRequestId(10L);
+    }
+
+    @Test
+    @DisplayName("Получение несуществующего результата ремонта")
+    public void failedGetRepairResult() {
+        given(resultRepository.getRepairResultByRequestId(999L)).willReturn(Optional.empty());
+
+        var exception = assertThrows(RepairResultNotFoundException.class, () -> service.getRepairResultById(999L));
+        assertEquals("Результат ремонта отсутствует", exception.getMessage());
+        verify(resultRepository).getRepairResultByRequestId(999L);
+    }
+
+    @Test
+    @DisplayName("Завершение несуществующего ремонта")
+    public void failedProcessNotFoundRepairRequestToCompleted() {
+        given(requestRepository.findById(999L)).willReturn(Optional.empty());
+
+        var exception = assertThrows(RepairRequestNotFoundException.class, () -> service.getRequestById(999L));
+        assertEquals("Заявка отсутствует", exception.getMessage());
+        verify(requestRepository).findById(999L);
+        verify(requestRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("Завершение еще не начатого ремонта")
+    public void failedProcessNotInProgressRequestToCompleted() {
+        given(requestRepository.findById(1L)).willReturn(Optional.of(
+                new RepairRequest(
+                        1L,
+                        "Иван Иванов",
+                        "ivan@example.com",
+                        "iPhone 5S",
+                        "Не работает динамик",
+                        RepairStatus.NEW
+                )
+        ));
+
+        var exception = assertThrows(InvalidRepairStatusException.class, () -> service.moveRequestToCompleted(1L, null));
+        assertEquals("Ремонт еще не начат", exception.getMessage());
+        verify(requestRepository, never()).moveRequestToCompleted(anyLong());
+        verify(resultRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("Повторное завершение ремонта")
+    public void failedProcessCompletedRequestToCompleted() {
+        given(requestRepository.findById(1L)).willReturn(Optional.of(
+                new RepairRequest(
+                        1L,
+                        "Иван Иванов",
+                        "ivan@example.com",
+                        "iPhone 5S",
+                        "Не работает динамик",
+                        RepairStatus.COMPLETED
+                )
+        ));
+
+        var exception = assertThrows(InvalidRepairStatusException.class, () -> service.moveRequestToCompleted(1L, null));
+        assertEquals("Ремонт уже завершён", exception.getMessage());
+        verify(requestRepository, never()).moveRequestToCompleted(anyLong());
+        verify(resultRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("Завершение ремонта с отрицательной стоимостью")
+    public void failedProcessRequestToCompletedWithMinusPrice() {
+        given(requestRepository.findById(1L)).willReturn(Optional.of(
+                new RepairRequest(
+                        1L,
+                        "Иван Иванов",
+                        "ivan@example.com",
+                        "iPhone 5S",
+                        "Не работает динамик",
+                        RepairStatus.IN_PROGRESS
+                )
+        ));
+
+        var exception = assertThrows(InvalidRepairResultException.class, () -> service.moveRequestToCompleted(1L,
+                new RepairResultRequest(
+                        "Заменили динамики",
+                        new BigDecimal("-500")
+                )));
+        assertEquals("Отрицательная стоимость", exception.getMessage());
+        verify(requestRepository, never()).moveRequestToCompleted(anyLong());
+        verify(resultRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("Успешное завершение ремонта")
+    public void successfulProcessedRepairRequestToCompleted() {
+        given(requestRepository.findById(1L)).willReturn(Optional.of(
+                new RepairRequest(
+                        1L,
+                        "Иван Иванов",
+                        "ivan@example.com",
+                        "iPhone 5S",
+                        "Не работает динамик",
+                        RepairStatus.IN_PROGRESS
+                )
+        ));
+        given(resultRepository.save(any())).willReturn(new RepairResult(
+                12L,
+                1L,
+                "Замена динамика",
+                new BigDecimal("8500.00")
+        ));
+
+        RepairResult result = service.moveRequestToCompleted(1L, new RepairResultRequest(
+                "Замена динамика",
+                new BigDecimal("8500.00")
+        ));
+
+        assertAll(
+                () -> assertNotNull(result),
+                () -> assertEquals(12L, result.getId()),
+                () -> assertEquals(1L, result.getRequestId()),
+                () -> assertEquals(new BigDecimal("8500.00"), result.getPrice())
+        );
+        verify(requestRepository).findById(1L);
+        verify(requestRepository).moveRequestToCompleted(1L);
+        verify(resultRepository).save(any());
     }
 }
