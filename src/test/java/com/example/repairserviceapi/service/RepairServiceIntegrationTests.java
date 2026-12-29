@@ -17,14 +17,16 @@ import static org.junit.jupiter.api.Assertions.*;
 @SpringBootTest
 @ActiveProfiles("test")
 public class RepairServiceIntegrationTests {
-    @Autowired
     private RepairService service;
-
-    @Autowired
     private RepairRequestRepository requestRepository;
+    private RepairResultRepository resultRepository;
 
     @Autowired
-    private RepairResultRepository resultRepository;
+    public RepairServiceIntegrationTests(RepairService service, RepairRequestRepository requestRepository, RepairResultRepository resultRepository) {
+        this.service = service;
+        this.requestRepository = requestRepository;
+        this.resultRepository = resultRepository;
+    }
 
     @Test
     @Transactional

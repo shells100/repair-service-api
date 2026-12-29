@@ -20,14 +20,17 @@ import static org.mockito.BDDMockito.*;
 @SpringBootTest
 @ActiveProfiles("test")
 public class RepairTransactionIntegrationTests {
-    @Autowired
     private RepairService service;
+    private RepairRequestRepository requestRepository;
+    private RepairResultRepository resultRepository;
 
     @Autowired
-    private RepairRequestRepository requestRepository;
-
-    @MockitoBean
-    private RepairResultRepository resultRepository;
+    public RepairTransactionIntegrationTests(RepairService service, RepairRequestRepository requestRepository,
+                                             @MockitoBean RepairResultRepository resultRepository) {
+        this.service = service;
+        this.requestRepository = requestRepository;
+        this.resultRepository = resultRepository;
+    }
 
     @Test
     @DisplayName("Проверка транзакционности сервиса")
