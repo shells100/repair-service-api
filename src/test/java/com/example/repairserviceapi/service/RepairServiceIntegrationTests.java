@@ -41,11 +41,11 @@ public class RepairServiceIntegrationTests {
         RepairRequest readyReq = requestRepository.findById(id).orElseThrow();
 
         assertAll(
-                () -> assertNotNull(readyReq),
-                () -> assertEquals(readyReq.getCustomerName(), req.customerName()),
-                () -> assertEquals(readyReq.getEmail(), req.email()),
-                () -> assertEquals(readyReq.getDevice(), req.device()),
-                () -> assertEquals(readyReq.getDescription(), req.description()),
+                () -> assertTrue(id > 0),
+                () -> assertEquals(req.customerName(), readyReq.getCustomerName()),
+                () -> assertEquals(req.email(), readyReq.getEmail()),
+                () -> assertEquals(req.device(), readyReq.getDevice()),
+                () -> assertEquals(req.description(), readyReq.getDescription()),
                 () -> assertEquals(RepairStatus.NEW, readyReq.getStatus())
         );
     }
