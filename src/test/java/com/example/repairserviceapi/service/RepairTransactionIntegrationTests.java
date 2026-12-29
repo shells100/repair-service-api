@@ -50,9 +50,9 @@ public class RepairTransactionIntegrationTests {
         );
 
         var exception = assertThrows(IllegalStateException.class, () -> service.moveRequestToCompleted(id, resultReq));
+        verify(resultRepository).save(any());
         assertAll(
                 () -> assertEquals("Ошибка сохранения", exception.getMessage()),
-                () -> assertNotNull(requestRepository.findById(id)),
                 () -> assertEquals(RepairStatus.IN_PROGRESS, requestRepository.findById(id).orElseThrow().getStatus())
         );
 
